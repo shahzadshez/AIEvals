@@ -1,0 +1,23 @@
+[project]
+name = "hosted-refund-agent"
+version = "0.1.0"
+description = "Standalone authenticated HTTP API for the sample refund agent"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.115.0",
+    "langchain>=1.5.2",
+    "langchain-google-genai>=4.5.4",
+    "langgraph>=1.0.0",
+    "python-dotenv>=1.2.4",
+    "uvicorn[standard]>=0.34.0",
+]
+
+[dependency-groups]
+dev = ["httpx>=0.28.0", "pytest>=8.3.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.uv]
+package = false

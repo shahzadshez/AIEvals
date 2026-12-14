@@ -13,6 +13,7 @@ dependencies = [
     "langchain>=1.5.2",
     "langchain-google-genai>=4.5.4",
     "langchain-openai>=1.8.7",
+    "portalocker>=4.4.2",
     "python-dotenv>=1.2.4",
 ]
 

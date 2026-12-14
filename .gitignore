@@ -6,7 +6,8 @@ dist/
 wheels/
 *.egg-info
 .python-version
-
+eval_results
+.deepeval
 # Virtual environments
 .venv
 .env

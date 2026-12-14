@@ -1,0 +1,7 @@
+.env
+.venv/
+.test-deps/
+__pycache__/
+.pytest_cache/
+chat/*.json
+!chat/.gitkeep

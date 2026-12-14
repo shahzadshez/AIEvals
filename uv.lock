@@ -19,6 +19,7 @@ dependencies = [
     { name = "langchain" },
     { name = "langchain-google-genai" },
     { name = "langchain-openai" },
+    { name = "portalocker" },
     { name = "python-dotenv" },
 ]
 
@@ -29,6 +30,7 @@ requires-dist = [
     { name = "langchain", specifier = ">=1.5.2" },
     { name = "langchain-google-genai", specifier = ">=4.5.4" },
     { name = "langchain-openai", specifier = ">=1.8.7" },
+    { name = "portalocker", specifier = ">=4.4.2" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
 ]
 

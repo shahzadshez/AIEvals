@@ -9,7 +9,6 @@ sys.path.insert(0, str(project_root / "Agent"))
 
 
 from Agent.agent import agent
-from Agent.models import model
 from src.agent_eval.dataset import dataset
 from src.agent_eval.model import eval_model
 from deepeval.metrics import TaskCompletionMetric
@@ -20,7 +19,6 @@ from deepeval.evaluate.configs import (
     ErrorConfig,
 )
 from langgraph.errors import GraphRecursionError
-# from src.agent_eval.dataset import expected_dataset
 
 SUCCESFUL_TASK_COMPLETION ="""uidelines you MUST respect while performing your task:
         1. Reject purchases more than 30 days old
