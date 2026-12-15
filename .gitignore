@@ -8,6 +8,7 @@ wheels/
 .python-version
 eval_results
 .deepeval
+.deepeval/**
 # Virtual environments
 .venv
 .env
