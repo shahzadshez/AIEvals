@@ -1,5 +1,4 @@
 import asyncio
-import json
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -16,7 +15,7 @@ from langgraph.errors import GraphRecursionError
 from .agent import build_agent
 from .auth import require_bearer_token
 from .config import Settings
-from .records import write_record
+from .records import write_conversation_entry
 from .schemas import ChatRequest, ChatResponse
 
 def create_app(agent_factory: Callable = build_agent, token: str | None = None, gemini_key: str | None = None,
@@ -41,7 +40,6 @@ def create_app(agent_factory: Callable = build_agent, token: str | None = None, 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException):
         request_id = getattr(request.state, "request_id", str(uuid.uuid4()))
-        rejected_request_record(request, request_id, str(exc.detail))
         return JSONResponse(status_code=exc.status_code,
                             content={"detail": exc.detail, "request_id": request_id},
                             headers={**(exc.headers or {}), "X-Request-ID": request_id})
@@ -49,7 +47,6 @@ def create_app(agent_factory: Callable = build_agent, token: str | None = None, 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
         request_id = getattr(request.state, "request_id", str(uuid.uuid4()))
-        rejected_request_record(request, request_id, "Request validation failed.")
         return JSONResponse(status_code=422,
                             content={"detail": jsonable_encoder(exc.errors()), "request_id": request_id},
                             headers={"X-Request-ID": request_id})
@@ -57,7 +54,6 @@ def create_app(agent_factory: Callable = build_agent, token: str | None = None, 
     @app.exception_handler(Exception)
     async def unexpected_error(request: Request, exc: Exception):
         request_id = getattr(request.state, "request_id", str(uuid.uuid4()))
-        rejected_request_record(request, request_id, "Internal server error.")
         return JSONResponse(status_code=500,
                             content={"detail": "Internal server error.", "request_id": request_id},
                             headers={"X-Request-ID": request_id})
@@ -67,28 +63,8 @@ def create_app(agent_factory: Callable = build_agent, token: str | None = None, 
         return {"status": "ok", "request_id": request.state.request_id}
 
     def save(record: dict):
-        write_record(record, app.state.record_dir) if app.state.record_dir else write_record(record)
-
-    def rejected_request_record(request: Request, request_id: str, error: str):
-        if request.url.path != "/v1/chat" or getattr(request.state, "record_written", False):
-            return
-        raw_body = getattr(request, "_body", b"")
-        try:
-            body = json.loads(raw_body) if raw_body else {}
-        except (TypeError, ValueError):
-            body = {}
-        record = {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-            "request_id": request_id,
-            "conversation_id": body.get("conversation_id") if isinstance(body, dict) else None,
-            "agent_input": body.get("message") if isinstance(body, dict) else None,
-            "answer": None,
-            "error": error,
-            "conversation_status": "error",
-            "tool_calls": [],
-            "duration_seconds": round(time.perf_counter() - request.state.request_started_at, 6),
-        }
-        save(record)
+        directory = app.state.record_dir
+        write_conversation_entry(record, directory) if directory else write_conversation_entry(record)
 
     @app.post("/v1/chat", response_model=ChatResponse, dependencies=[Depends(require_bearer_token)])
     async def chat(payload: ChatRequest, request: Request):
@@ -145,7 +121,6 @@ def create_app(agent_factory: Callable = build_agent, token: str | None = None, 
             raise HTTPException(status_code=502, detail="The refund agent could not complete the request.", headers={"X-Request-ID": request_id}) from exc
         finally:
             record["duration_seconds"] = round(asyncio.get_running_loop().time() - started, 6)
-            request.state.record_written = True
             save(record)
 
     return app

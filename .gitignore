@@ -9,6 +9,7 @@ wheels/
 eval_results
 .deepeval
 .deepeval/**
+/TODO.md
 # Virtual environments
 .venv
 .env

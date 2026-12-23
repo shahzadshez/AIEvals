@@ -22,7 +22,7 @@ Set `GEMINI_API_KEY` and `HOSTED_AGENT_TOKEN` in `.env`. Use a long random value
 | `GEMINI_MAX_RETRIES` | No | `2` | Explicit model retry count |
 | `AGENT_REQUEST_TIMEOUT_SECONDS` | No | Computed from Gemini timeout/retries plus 5 seconds | Overall API agent deadline |
 
-The service fails during startup if either required credential is missing. It uses an in-memory LangGraph checkpointer, so conversations are lost on restart; run one service process for v1.
+The service fails during startup if either required credential is missing. Conversation transcripts are stored on disk, grouped by conversation ID. LangGraph's in-memory checkpointer still holds the live agent state, so a saved transcript remains available after restart but cannot currently resume the agent's internal state. Run one service process for v1.
 
 ## Run locally
 
@@ -47,7 +47,7 @@ curl.exe -X POST http://127.0.0.1:8000/v1/chat `
 
 Send the returned `conversation_id` with the next message to continue the same LangGraph thread. Every chat response includes a unique `request_id` in its JSON body and `X-Request-ID` header, plus answer, `conversation_status` (`in_progress` or `completed`), and sanitized tool-call details.
 
-Each chat attempt is atomically recorded as `chat/<request_id>.json`; generated JSON records are ignored by Git. The record includes timestamp, input, answer or error, conversation status, tool calls, and duration.
+Each chat attempt is appended atomically to one conversation transcript in `chat/`, keyed by a hash of its conversation ID. The transcript includes the conversation ID and a `messages` array; each entry includes timestamp, request ID, input, answer or error, conversation status, tool calls, and duration. Generated JSON transcripts are ignored by Git. Requests rejected before an authenticated chat is accepted are not added to a conversation transcript.
 
 ## Tests
 
